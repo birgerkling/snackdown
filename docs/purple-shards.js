@@ -20,3 +20,45 @@ const purpleBoss=completeBossFight;completeBossFight=function(...args){let befor
 const purpleGaming=completeGamingBoss;completeGamingBoss=function(...args){let before=saved.matches,r=purpleGaming(...args);if(saved.matches===before+1)findPurpleShard('DJ Pizza attempt',.01);return r};
 SNACKDOWN_UPDATES.unshift({date:'December 1, 2026',label:'PURPLE SHARDS',items:[{icon:'◆',title:'The Bank is open',text:'Find rare Purple Shards as bonus rewards, then exchange each one for 10 red, 8 blue or 6 green shards. Visit The Bank above Quests.'}]});
 refreshLobby();
+
+// The BurgerBlox calendar lives on the same origin as Snackdown.
+const calendarWalletKey = 'burgerblox:advent:2026';
+const calendarShardReceipt = 'burgerblox:advent:2026:snackdown:2';
+
+function applyCalendarPurpleShards() {
+  try {
+    const calendar = JSON.parse(localStorage.getItem(calendarWalletKey));
+    if (!calendar?.days?.includes(2) || localStorage.getItem(calendarShardReceipt)) return;
+    const persisted = JSON.parse(localStorage.getItem('snackdown-save'));
+    if (persisted?.receivedAdventPurple2026) {
+      localStorage.setItem(calendarShardReceipt, 'claimed');
+      return;
+    }
+    if (!saved.receivedAdventPurple2026) {
+      saved.shards.purple = purpleBalance() + 50;
+      saved.receivedAdventPurple2026 = true;
+    }
+    save();
+    if (JSON.parse(localStorage.getItem('snackdown-save'))?.receivedAdventPurple2026) {
+      localStorage.setItem(calendarShardReceipt, 'claimed');
+      refreshLobby();
+      toast('+50 PURPLE SHARDS · BURGERBLOX ADVENT');
+    }
+  } catch {
+    // A blocked or full browser store can be retried on the next visit.
+  }
+}
+
+function collectCalendarPurpleShards() {
+  if (navigator.locks) navigator.locks.request(calendarShardReceipt, applyCalendarPurpleShards).catch(() => {});
+  else applyCalendarPurpleShards();
+}
+
+addEventListener('pageshow', collectCalendarPurpleShards);
+addEventListener('storage', event => {
+  if (event.key === calendarWalletKey && !document.hidden) collectCalendarPurpleShards();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) collectCalendarPurpleShards();
+});
+collectCalendarPurpleShards();
