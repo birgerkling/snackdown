@@ -39,7 +39,11 @@
       }else if(kind==='snack'){
         if(!isSnackUnlocked(id))saved.purchasedCharacters.push(id);
       }else if(kind==='core'){
-        if(!entry.core)return {...entry,core:createRewardCore()};
+        if(!entry.core){
+          const core=createRewardCore();
+          if(entry.rarity!=null)core.rarity=entry.rarity;
+          return {...entry,core:{...core}};
+        }
         const core=entry.core, inv=saved.coreInventory;
         if(!inv.pending.some(c=>c.id===core.id)&&!inv.history.some(c=>c.id===core.id)){
           inv.pending.push({...core});
@@ -64,7 +68,7 @@
   function describe(entry){
     if(entry.kind==='skin')return SKINS.find(s=>s.id===entry.id)?.name||'Skin';
     if(entry.kind==='snack')return foods[entry.id]?.name||'Snack';
-    if(entry.kind==='core')return '1 Common Core';
+    if(entry.kind==='core')return entry.rarity===4?'1 Legendary Core':'1 Common Core';
     return entry.amount+' '+entry.kind[0].toUpperCase()+entry.kind.slice(1)+' Shards';
   }
   function showMystery(rewards){
@@ -79,9 +83,16 @@
       syncReceipts(JSON.parse(localStorage.getItem(saveKey)));
       saved.julfridAdvent??={};
       let changed=false;
-      for(const day of [10,16,22]){
+      const grants={
+        13:()=>Array.from({length:5},()=>({kind:'core',amount:1})),
+        16:()=>[{kind:'green',amount:300}],
+        20:()=>[{kind:'purple',amount:100}],
+        22:()=>[{kind:'red',amount:500}],
+        24:()=>Array.from({length:10},()=>({kind:'core',amount:1,rarity:4}))
+      };
+      for(const day of [10,13,16,20,22,24]){
         if(!wallet.days.includes(day)||saved.julfridAdvent[day])continue;
-        saved.julfridAdvent[day]=apply(day===10?generate():[day===16?{kind:'green',amount:300}:{kind:'red',amount:500}]);
+        saved.julfridAdvent[day]=apply(day===10?generate():grants[day]());
         changed=true;
       }
       if(changed){save();refreshLobby();}
