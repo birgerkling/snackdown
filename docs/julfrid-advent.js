@@ -72,8 +72,26 @@
     return entry.amount+' '+entry.kind[0].toUpperCase()+entry.kind.slice(1)+' Shards';
   }
   function showMystery(rewards){
-    modal('<div class="eyebrow">BURGERBLOX ADVENT</div><h1>Christmas Mystery Gift</h1><ol>'+
-      rewards.map(entry=>'<li>'+accountEscape(describe(entry))+'</li>').join('')+'</ol>');
+    const dialog=document.createElement('dialog');
+    dialog.className='advent-mystery';
+    dialog.style.cssText='max-width:min(420px,90vw);border:1px solid #e6ba71;border-radius:16px;background:#1f233d;color:#fff4db;padding:24px';
+    const title=document.createElement('h2');
+    title.textContent='Christmas Mystery Gift';
+    const list=document.createElement('ol');
+    for(const entry of rewards){
+      const item=document.createElement('li');
+      item.textContent=describe(entry);
+      list.append(item);
+    }
+    const close=document.createElement('button');
+    close.className='cta';
+    close.textContent='OK';
+    close.onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.setAttribute('aria-label',title.textContent);
+    dialog.append(title,list,close);
+    document.body.append(dialog);
+    dialog.showModal();
   }
   let seenMystery=false;
   function collect(){
